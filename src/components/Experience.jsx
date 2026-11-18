@@ -39,7 +39,7 @@ export default function Experience() {
 
   return (
     <section id="experience" className="section">
-      <div className="section-header-block">
+      <div className="section-header-block reveal-on-scroll">
         <h2 className="section-title">
           Professional <span className="text-gradient">Experience</span>
         </h2>
@@ -50,8 +50,10 @@ export default function Experience() {
       
       <div className="timeline">
         {/* NEXXOFT INFOTEL - Current */}
-        <div className="timeline-item glass-panel">
-          <div className="timeline-dot"></div>
+        <div className="timeline-item glass-panel reveal-on-scroll reveal-slide-right">
+          <div className="timeline-dot">
+            <span className="timeline-dot-pulse"></span>
+          </div>
           
           <div className="exp-header-info">
             <span className="exp-company-badge">
@@ -206,8 +208,10 @@ export default function Experience() {
         </div>
 
         {/* RVS Consulting - Training & Internship */}
-        <div className="timeline-item glass-panel">
-          <div className="timeline-dot"></div>
+        <div className="timeline-item glass-panel reveal-on-scroll reveal-slide-right">
+          <div className="timeline-dot">
+            <span className="timeline-dot-pulse"></span>
+          </div>
           
           <div className="exp-header-info">
             <span className="exp-company-badge">

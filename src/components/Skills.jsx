@@ -3,13 +3,18 @@ import React from 'react';
 export default function Skills() {
   return (
     <section id="skills" className="section">
-      <h2 className="section-title">
-        Technical & Professional <span className="text-gradient">Skills</span>
-      </h2>
+      <div className="section-header-block reveal-on-scroll">
+        <h2 className="section-title">
+          Technical & Professional <span className="text-gradient">Skills</span>
+        </h2>
+        <p className="section-subtitle">
+          Core competencies, enterprise frameworks, cloud architectures, and development toolchains.
+        </p>
+      </div>
       
       <div className="grid-2">
         {/* Technical Core */}
-        <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className="glass-panel reveal-on-scroll reveal-slide-left" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div className="skill-category">
             <h4 style={{ color: 'var(--accent-primary)', marginBottom: '0.75rem', fontSize: '1.1rem' }}>Backend & ORM</h4>
             <div className="skill-tags">
@@ -59,7 +64,7 @@ export default function Skills() {
         </div>
 
         {/* DevOps, Tools & Professional Skills */}
-        <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className="glass-panel reveal-on-scroll reveal-slide-right" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div className="skill-category">
             <h4 style={{ color: 'var(--accent-primary)', marginBottom: '0.75rem', fontSize: '1.1rem' }}>DevOps, CI/CD & ITSM</h4>
             <div className="skill-tags">

@@ -1,7 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Moon, Sun, Home, User, Briefcase, FolderGit2, Cpu, Mail, ChevronRight, ArrowLeft, X } from 'lucide-react';
+import ScrollProgressBar from './ScrollProgressBar';
 
 export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen }) {
+  const [activeSection, setActiveSection] = useState('about');
+  const [isScrolled, setIsScrolled] = useState(false);
+
   // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (isMenuOpen) {
@@ -25,21 +29,44 @@ export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen })
     return () => window.removeEventListener('resize', handleResize);
   }, [isMenuOpen, setIsMenuOpen]);
 
+  // ScrollSpy to highlight active section & header elevation
+  useEffect(() => {
+    const sections = ['about', 'experience', 'projects', 'skills', 'contact'];
+    
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+
+      const scrollPos = window.scrollY + 180; // Offset for header
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sections[i]);
+        if (el && el.offsetTop <= scrollPos) {
+          setActiveSection(sections[i]);
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const desktopNavItems = [
-    { label: 'About', href: '#about' },
-    { label: 'Experience', href: '#experience' },
-    { label: 'Projects', href: '#projects' },
-    { label: 'Skills', href: '#skills' },
-    { label: 'Contact', href: '#contact' },
+    { label: 'About', href: '#about', id: 'about' },
+    { label: 'Experience', href: '#experience', id: 'experience' },
+    { label: 'Projects', href: '#projects', id: 'projects' },
+    { label: 'Skills', href: '#skills', id: 'skills' },
+    { label: 'Contact', href: '#contact', id: 'contact' },
   ];
 
   const mobileNavItems = [
     { label: 'Home', href: '#', icon: Home, isHome: true },
-    { label: 'About', href: '#about', icon: User },
-    { label: 'Experience', href: '#experience', icon: Briefcase },
-    { label: 'Projects', href: '#projects', icon: FolderGit2 },
-    { label: 'Skills', href: '#skills', icon: Cpu },
-    { label: 'Contact', href: '#contact', icon: Mail },
+    { label: 'About', href: '#about', icon: User, id: 'about' },
+    { label: 'Experience', href: '#experience', icon: Briefcase, id: 'experience' },
+    { label: 'Projects', href: '#projects', icon: FolderGit2, id: 'projects' },
+    { label: 'Skills', href: '#skills', icon: Cpu, id: 'skills' },
+    { label: 'Contact', href: '#contact', icon: Mail, id: 'contact' },
   ];
 
   const handleNavClick = (e, item) => {
@@ -52,7 +79,7 @@ export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen })
 
   return (
     <>
-      <header className="header">
+      <header className={`header ${isScrolled ? 'header-scrolled' : ''}`}>
         <a 
           href="#" 
           className="logo-container" 
@@ -70,7 +97,11 @@ export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen })
         <div className="header-actions">
           <nav className="nav-links">
             {desktopNavItems.map((item) => (
-              <a key={item.label} href={item.href} className="nav-link">
+              <a 
+                key={item.label} 
+                href={item.href} 
+                className={`nav-link ${activeSection === item.id ? 'active' : ''}`}
+              >
                 {item.label}
               </a>
             ))}
@@ -100,6 +131,9 @@ export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen })
             </span>
           </button>
         </div>
+
+        {/* Scroll Reading Progress Bar attached to Header */}
+        <ScrollProgressBar />
       </header>
 
       {/* Mobile Menu Backdrop */}
@@ -139,11 +173,12 @@ export default function Navbar({ isDark, setIsDark, isMenuOpen, setIsMenuOpen })
           <nav className="mobile-nav-links">
             {mobileNavItems.map((item, index) => {
               const Icon = item.icon;
+              const isItemActive = !item.isHome && activeSection === item.id;
               return (
                 <a 
                   key={item.label}
                   href={item.href} 
-                  className={`mobile-nav-link ${item.isHome ? 'mobile-nav-link-home' : ''}`} 
+                  className={`mobile-nav-link ${item.isHome ? 'mobile-nav-link-home' : ''} ${isItemActive ? 'active' : ''}`} 
                   onClick={(e) => handleNavClick(e, item)}
                   style={{ animationDelay: `${index * 0.05}s` }}
                 >
