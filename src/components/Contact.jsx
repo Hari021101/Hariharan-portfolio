@@ -7,12 +7,29 @@ import {
   Copy,
   Check,
   Download,
+  Send,
+  MessageSquare,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
+
 export default function Contact() {
   const [copiedKey, setCopiedKey] = useState(null);
+  const [isSending, setIsSending] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+    website: '', // honeypot anti-spam field
+  });
+  const [formStatus, setFormStatus] = useState(null);
 
   const triggerCopied = (key) => {
     setCopiedKey(key);
@@ -37,6 +54,133 @@ export default function Contact() {
       document.execCommand('copy');
       document.body.removeChild(textarea);
       triggerCopied(key);
+    }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (formStatus) setFormStatus(null);
+  };
+
+  const buildMailBody = () => {
+    const lines = [
+      formData.message.trim(),
+      '',
+      '---',
+      `From: ${formData.name.trim() || 'Portfolio Visitor'}`,
+    ];
+    if (formData.email.trim()) {
+      lines.push(`Reply-To: ${formData.email.trim()}`);
+    }
+    return lines.join('\n');
+  };
+
+  const getMailtoUrl = () => {
+    const subject =
+      formData.subject.trim() || `Portfolio Inquiry from ${formData.name.trim() || 'Visitor'}`;
+    return `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildMailBody())}`;
+  };
+
+  const handleSendEmail = async (e) => {
+    e.preventDefault();
+    if (isSending) return;
+
+    // Silent ignore for bots filling the hidden honeypot
+    if (formData.website) return;
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const subject = formData.subject.trim() || `New Portfolio Message from ${name || 'Visitor'}`;
+    const message = formData.message.trim();
+
+    if (!name) {
+      setFormStatus({ type: 'error', text: 'Please enter your name.' });
+      return;
+    }
+
+    if (!email || !EMAIL_PATTERN.test(email)) {
+      setFormStatus({ type: 'error', text: 'Please enter a valid email address so I can reply.' });
+      return;
+    }
+
+    if (!message) {
+      setFormStatus({ type: 'error', text: 'Please enter your message before sending.' });
+      return;
+    }
+
+    setIsSending(true);
+    setFormStatus(null);
+
+    try {
+      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          _replyto: email,
+          _subject: subject,
+          _template: 'table',
+          _captcha: 'false',
+          message,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      const isSuccess =
+        response.ok && (data.success === true || data.success === 'true');
+      const serverMessage = typeof data.message === 'string' ? data.message : '';
+
+      if (isSuccess) {
+        setFormStatus({
+          type: 'success',
+          text: `Message sent! Thank you, ${name} — it has been delivered to my inbox.`,
+        });
+        setFormData({ name: '', email: '', subject: '', message: '', website: '' });
+      } else if (serverMessage.toLowerCase().includes('activat')) {
+        setFormStatus({
+          type: 'info',
+          text: `Please confirm the one-time activation email sent to ${PROFILE.email}, then try again.`,
+          showFallback: true,
+        });
+      } else {
+        setFormStatus({
+          type: 'error',
+          text:
+            serverMessage ||
+            'Could not send automatically right now. Please use the email app link or copy the message below.',
+          showFallback: true,
+        });
+      }
+    } catch {
+      setFormStatus({
+        type: 'error',
+        text: 'Network error while sending message. Please try again or use your email app below.',
+        showFallback: true,
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleCopyInquiry = async () => {
+    const formatted = [
+      `To: ${PROFILE.email}`,
+      `Subject: ${formData.subject.trim() || 'Portfolio Inquiry'}`,
+      '',
+      buildMailBody(),
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(formatted);
+      triggerCopied('inquiry');
+      setFormStatus({ type: 'success', text: 'Message copied to clipboard!' });
+    } catch {
+      setFormStatus({ type: 'error', text: 'Could not copy automatically. Please copy manually.' });
     }
   };
 
@@ -155,6 +299,139 @@ export default function Contact() {
           );
         })}
       </div>
+
+      {/* Direct Message Form (delivers straight to email inbox via FormSubmit) */}
+      <form className="glass-panel contact-composer" onSubmit={handleSendEmail} noValidate>
+        <div className="composer-header">
+          <MessageSquare size={18} className="composer-icon" />
+          <div>
+            <h4 className="composer-title">Send a Quick Note</h4>
+            <p className="composer-subtitle">
+              Send a message directly to my inbox — I&apos;ll reply to the email you provide.
+            </p>
+          </div>
+        </div>
+
+        {/* Honeypot anti-spam field */}
+        <input
+          type="text"
+          name="website"
+          value={formData.website}
+          onChange={handleInputChange}
+          tabIndex={-1}
+          autoComplete="off"
+          className="composer-honeypot"
+          aria-hidden="true"
+        />
+
+        <div className="composer-row-2">
+          <label className="composer-field">
+            <span>Your Name</span>
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              autoComplete="name"
+              disabled={isSending}
+              required
+            />
+          </label>
+          <label className="composer-field">
+            <span>Your Email</span>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              autoComplete="email"
+              disabled={isSending}
+              required
+            />
+          </label>
+        </div>
+
+        <label className="composer-field">
+          <span>Subject</span>
+          <input
+            type="text"
+            name="subject"
+            value={formData.subject}
+            onChange={handleInputChange}
+            disabled={isSending}
+          />
+        </label>
+
+        <label className="composer-field">
+          <span>Message</span>
+          <textarea
+            name="message"
+            rows="3"
+            value={formData.message}
+            onChange={handleInputChange}
+            disabled={isSending}
+            required
+          />
+        </label>
+
+        {formStatus && (
+          <div
+            className={`composer-status ${formStatus.type}`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="composer-status-row">
+              {formStatus.type === 'success' ? (
+                <CheckCircle2 size={16} className="composer-status-icon" />
+              ) : (
+                <AlertCircle size={16} className="composer-status-icon" />
+              )}
+              <span>{formStatus.text}</span>
+            </div>
+            {formStatus.showFallback && (
+              <a href={getMailtoUrl()} className="composer-fallback-link">
+                Open pre-filled message in your email app →
+              </a>
+            )}
+          </div>
+        )}
+
+        <div className="composer-actions">
+          <button
+            type="submit"
+            className="btn btn-primary btn-glow composer-submit"
+            disabled={isSending}
+          >
+            {isSending ? (
+              <>
+                <Loader2 size={15} className="spin-icon" />
+                <span>Sending...</span>
+              </>
+            ) : (
+              <>
+                <Send size={15} />
+                <span>Send Message</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleCopyInquiry}
+            disabled={isSending}
+          >
+            {copiedKey === 'inquiry' ? <Check size={15} /> : <Copy size={15} />}
+            <span>{copiedKey === 'inquiry' ? 'Copied!' : 'Copy Message'}</span>
+          </button>
+        </div>
+
+        <p className="composer-hint">
+          Prefer your own mail app?{' '}
+          <a href={getMailtoUrl()} className="composer-inline-link">
+            Open in Email App
+          </a>
+        </p>
+      </form>
     </div>
   );
 }
