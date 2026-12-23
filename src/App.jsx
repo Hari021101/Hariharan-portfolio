@@ -28,16 +28,16 @@ function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [particleMode, setParticleMode] = useState(() => {
     try {
-      return localStorage.getItem('particle_fx_mode') || 'constellation';
+      return localStorage.getItem('particle_fx_v3') || 'flowfield';
     } catch {
-      return 'constellation';
+      return 'flowfield';
     }
   });
 
   // Persist particle preference
   useEffect(() => {
     try {
-      localStorage.setItem('particle_fx_mode', particleMode);
+      localStorage.setItem('particle_fx_v3', particleMode);
     } catch {
       // ignore storage errors
     }

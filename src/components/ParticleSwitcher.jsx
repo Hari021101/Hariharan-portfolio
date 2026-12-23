@@ -1,11 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, Network, Waves, Wind, EyeOff, ChevronUp, Check } from 'lucide-react';
+import {
+  Sparkles,
+  Network,
+  Waves,
+  Wind,
+  EyeOff,
+  ChevronUp,
+  Check,
+} from 'lucide-react';
 
 const PARTICLE_MODES = [
-  { id: 'constellation', label: 'Neural Mesh', icon: Network, desc: 'Glowing nodes & cursor links' },
-  { id: 'aurora', label: 'Silk Aurora', icon: Wind, desc: 'Flowing ambient light ribbons' },
-  { id: 'antigravity', label: 'Flow Dashes', icon: Waves, desc: 'Interactive wave streamlines' },
-  { id: 'dust', label: 'Bokeh Dust', icon: Sparkles, desc: 'Floating multi-depth stardust' },
+  { id: 'flowfield', label: 'Silk Flow', icon: Sparkles, desc: 'Curl-noise luminous trails' },
+  { id: 'constellation', label: 'Neural Mesh', icon: Network, desc: 'Synaptic sparks & hub halos' },
+  { id: 'aurora', label: 'Silk Aurora', icon: Wind, desc: 'Prismatic ambient light curtains' },
+  { id: 'antigravity', label: 'Flow Dashes', icon: Waves, desc: 'Harmonic streamline waves' },
   { id: 'none', label: 'Plain (Off)', icon: EyeOff, desc: 'Minimal static background' },
 ];
 
@@ -13,7 +21,6 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
-  // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -41,7 +48,7 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
         <div className="particle-switcher-menu glass-panel" role="menu">
           <div className="particle-switcher-header">
             <span className="particle-switcher-title">Background FX</span>
-            <span className="particle-switcher-subtitle">Choose interactive canvas style</span>
+            <span className="particle-switcher-subtitle">Click anywhere on page for shockwaves</span>
           </div>
           <div className="particle-switcher-list">
             {PARTICLE_MODES.map((option) => {
