@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Mail,
   MapPin,
@@ -18,10 +18,12 @@ import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
+const REQUEST_TIMEOUT_MS = 12000;
 
 export default function Contact() {
   const [copiedKey, setCopiedKey] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const [sendLabel, setSendLabel] = useState('Sending...');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -30,6 +32,15 @@ export default function Contact() {
     website: '', // honeypot anti-spam field
   });
   const [formStatus, setFormStatus] = useState(null);
+  const slowTimerRef = useRef(null);
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
 
   const triggerCopied = (key) => {
     setCopiedKey(key);
@@ -110,24 +121,36 @@ export default function Contact() {
     }
 
     setIsSending(true);
+    setSendLabel('Sending...');
     setFormStatus(null);
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    slowTimerRef.current = setTimeout(() => {
+      setSendLabel('Delivering to inbox...');
+    }, 2500);
+
     try {
+      // application/x-www-form-urlencoded skips the extra CORS OPTIONS preflight round-trip
+      const payload = new URLSearchParams({
+        name,
+        email,
+        _replyto: email,
+        _subject: subject,
+        _template: 'basic',
+        _captcha: 'false',
+        message,
+      });
+
       const response = await fetch(FORMSUBMIT_ENDPOINT, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          name,
-          email,
-          _replyto: email,
-          _subject: subject,
-          _template: 'table',
-          _captcha: 'false',
-          message,
-        }),
+        body: payload,
+        signal: controller.signal,
       });
 
       const data = await response.json().catch(() => ({}));
@@ -156,13 +179,19 @@ export default function Contact() {
           showFallback: true,
         });
       }
-    } catch {
+    } catch (err) {
+      const timedOut = err && err.name === 'AbortError';
       setFormStatus({
         type: 'error',
-        text: 'Network error while sending message. Please try again or use your email app below.',
+        text: timedOut
+          ? 'The mail server took too long to respond. Please try again or use your email app below.'
+          : 'Network error while sending message. Please try again or use your email app below.',
         showFallback: true,
       });
     } finally {
+      clearTimeout(timeoutId);
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      abortRef.current = null;
       setIsSending(false);
     }
   };
@@ -405,7 +434,7 @@ export default function Contact() {
             {isSending ? (
               <>
                 <Loader2 size={15} className="spin-icon" />
-                <span>Sending...</span>
+                <span>{sendLabel}</span>
               </>
             ) : (
               <>
