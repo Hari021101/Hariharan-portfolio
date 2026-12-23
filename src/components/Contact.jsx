@@ -17,10 +17,11 @@ import { PROFILE } from '../data/portfolioData';
 import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-const WEB3FORMS_ACCESS_KEY = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '').trim();
-const REQUEST_TIMEOUT_MS = WEB3FORMS_ACCESS_KEY ? 10000 : 25000;
+const WEB3FORMS_ACCESS_KEY = (
+  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '14661a20-a353-4bcf-b66b-18b9aa76a01b'
+).trim();
+const REQUEST_TIMEOUT_MS = 10000;
 
 export default function Contact() {
   const [copiedKey, setCopiedKey] = useState(null);
@@ -135,50 +136,27 @@ export default function Contact() {
     }, 2500);
 
     try {
-      let response;
-
-      if (WEB3FORMS_ACCESS_KEY) {
-        response = await fetch(WEB3FORMS_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_ACCESS_KEY,
-            from_name: name,
-            name,
-            email,
-            replyto: email,
-            subject,
-            message,
-            botcheck: '',
-          }),
-          signal: controller.signal,
-        });
-      } else {
-        response = await fetch(FORMSUBMIT_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            _replyto: email,
-            _subject: subject,
-            _template: 'table',
-            _captcha: 'false',
-            message,
-          }),
-          signal: controller.signal,
-        });
-      }
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          from_name: `${name} (Portfolio)`,
+          name,
+          email,
+          replyto: email,
+          subject,
+          message,
+          botcheck: '',
+        }),
+        signal: controller.signal,
+      });
 
       const data = await response.json().catch(() => ({}));
-      const isSuccess =
-        response.ok && (data.success === true || data.success === 'true');
+      const isSuccess = response.ok && data.success === true;
       const serverMessage = typeof data.message === 'string' ? data.message : '';
 
       if (isSuccess) {
@@ -187,12 +165,6 @@ export default function Contact() {
           text: `Message sent! Thank you, ${name} — it has been delivered to my inbox.`,
         });
         setFormData({ name: '', email: '', subject: '', message: '', website: '' });
-      } else if (serverMessage.toLowerCase().includes('activat')) {
-        setFormStatus({
-          type: 'info',
-          text: `Please confirm the one-time activation email sent to ${PROFILE.email}, then try again.`,
-          showFallback: true,
-        });
       } else {
         setFormStatus({
           type: 'error',
@@ -352,7 +324,7 @@ export default function Contact() {
         })}
       </div>
 
-      {/* Direct Message Form (delivers straight to email inbox via FormSubmit) */}
+      {/* Direct Message Form (delivers straight to email inbox via Web3Forms) */}
       <form className="glass-panel contact-composer" onSubmit={handleSendEmail} noValidate>
         <div className="composer-header">
           <MessageSquare size={18} className="composer-icon" />
