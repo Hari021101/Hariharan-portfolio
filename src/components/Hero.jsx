@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Briefcase, Award, Sparkles, Terminal } from 'lucide-react';
+import {
+  ChevronRight,
+  Briefcase,
+  Award,
+  Terminal,
+  Download,
+  Mail,
+  MapPin,
+  ArrowDown,
+} from 'lucide-react';
+import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 import profileImage from '../assets/HariHaran Profile Pic.webp';
-
-const ROLES = [
-  '.NET Full Stack Developer',
-  'React.js Developer',
-  'ASP.NET Core & C# Specialist',
-  'Cloud & Azure Architect',
-];
+import { PROFILE, IMPACT_STATS } from '../data/portfolioData';
 
 export default function Hero() {
   const [roleIndex, setRoleIndex] = useState(0);
@@ -15,32 +19,32 @@ export default function Hero() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const currentFullRole = ROLES[roleIndex];
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setDisplayText(PROFILE.roles[0]);
+      return undefined;
+    }
+
+    const currentFullRole = PROFILE.roles[roleIndex];
     let timer;
 
     if (!isDeleting) {
-      // Typing mode
       if (displayText.length < currentFullRole.length) {
         timer = setTimeout(() => {
           setDisplayText(currentFullRole.substring(0, displayText.length + 1));
-        }, 75);
+        }, 68);
       } else {
-        // Finished typing word, pause before deleting
         timer = setTimeout(() => {
           setIsDeleting(true);
-        }, 2000);
+        }, 2100);
       }
+    } else if (displayText.length > 0) {
+      timer = setTimeout(() => {
+        setDisplayText(currentFullRole.substring(0, displayText.length - 1));
+      }, 36);
     } else {
-      // Deleting mode
-      if (displayText.length > 0) {
-        timer = setTimeout(() => {
-          setDisplayText(currentFullRole.substring(0, displayText.length - 1));
-        }, 40);
-      } else {
-        // Finished deleting, move to next role
-        setIsDeleting(false);
-        setRoleIndex((prev) => (prev + 1) % ROLES.length);
-      }
+      setIsDeleting(false);
+      setRoleIndex((prev) => (prev + 1) % PROFILE.roles.length);
     }
 
     return () => clearTimeout(timer);
@@ -49,65 +53,126 @@ export default function Hero() {
   return (
     <section id="about" className="section hero">
       <div className="hero-inner">
-        <div className="hero-content reveal-on-scroll">
-          <div className="hero-status-pill">
-            <span className="status-dot"></span> 
-            <Sparkles size={13} className="hero-pill-icon" />
-            <span>Available for New Opportunities</span>
+        <div className="hero-content reveal-on-scroll is-revealed">
+          <div className="hero-eyebrow-row">
+            <div className="hero-status-pill">
+              <span className="status-dot"></span>
+              <span>{PROFILE.availability}</span>
+            </div>
+            <span className="hero-location-pill">
+              <MapPin size={13} />
+              <span>{PROFILE.location}</span>
+            </span>
           </div>
 
           <h1 className="hero-title">
-            Hi, I'm <span className="text-gradient">Hariharan M</span>
+            Hi, I&apos;m <span className="text-gradient">{PROFILE.name}</span>
           </h1>
 
           <div className="hero-roles-wrap">
-            <div className="hero-primary-role">
-              <span className="typewriter-prefix">
+            <div className="hero-primary-role" aria-live="off">
+              <span className="typewriter-prefix" aria-hidden="true">
                 <Terminal size={18} className="role-terminal-icon" />
               </span>
-              <span className="typewriter-text">{displayText}</span>
-              <span className="typewriter-cursor"></span>
+              <span className="typewriter-text">{displayText || PROFILE.roles[0]}</span>
+              <span className="typewriter-cursor" aria-hidden="true"></span>
             </div>
-            
+
             <div className="hero-meta-badges">
               <span className="hero-meta-badge highlight">
-                <Award size={14} /> 3+ Years of Experience in Microsoft Tech
+                <Award size={14} /> {PROFILE.experienceLabel}
               </span>
               <span className="hero-meta-badge">
-                <Briefcase size={14} /> Insurance, Logistics & Manufacturing
+                <Briefcase size={14} /> {PROFILE.domainsLabel}
               </span>
             </div>
           </div>
 
-          <p className="hero-desc">
-            Full Stack Developer specializing in building high-performance enterprise applications with ASP.NET Core, C#, React.js, SQL Server, and Microsoft Azure. Experienced across the full software lifecycle — from clean architecture API design and reactive frontends to cloud deployments, performance optimization, and mission-critical production support.
-          </p>
+          <p className="hero-desc">{PROFILE.bio}</p>
 
           <div className="hero-actions">
             <a href="#projects" className="btn btn-primary btn-glow">
               <span>Explore Projects</span>
               <ChevronRight size={18} className="btn-icon-shift" />
             </a>
-            <a href="#contact" className="btn btn-secondary">
+            <a
+              href={PROFILE.resumeUrl}
+              download={PROFILE.resumeFileName}
+              className="btn btn-secondary btn-resume"
+            >
+              <Download size={16} />
+              <span>Download Resume</span>
+            </a>
+            <a href="#contact" className="btn btn-ghost">
               <span>Get in Touch</span>
+            </a>
+          </div>
+
+          <div className="hero-social-row" aria-label="Social links">
+            <span className="hero-social-label">Connect</span>
+            <span className="hero-social-divider" aria-hidden="true"></span>
+            <a
+              href={PROFILE.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-social-link"
+              aria-label="GitHub profile"
+              title="GitHub"
+            >
+              <GitHubIcon size={18} />
+            </a>
+            <a
+              href={PROFILE.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-social-link"
+              aria-label="LinkedIn profile"
+              title="LinkedIn"
+            >
+              <LinkedInIcon size={18} />
+            </a>
+            <a
+              href={`mailto:${PROFILE.email}`}
+              className="hero-social-link"
+              aria-label="Send email"
+              title={PROFILE.email}
+            >
+              <Mail size={18} />
             </a>
           </div>
         </div>
 
-        <div className="hero-image-container reveal-on-scroll reveal-scale">
-          <div className="hero-image-glow-ring"></div>
-          <div className="hero-orbital-ring"></div>
-          
+        <div className="hero-image-container reveal-on-scroll reveal-scale is-revealed">
+          <div className="hero-image-glow-ring" aria-hidden="true"></div>
+          <div className="hero-orbital-ring" aria-hidden="true"></div>
+          <div className="hero-orbital-ring-inner" aria-hidden="true"></div>
+
           <div className="hero-avatar-wrapper">
-            <img 
-              src={profileImage} 
-              alt="Hariharan M - Full Stack Developer" 
-              className="hero-image" 
-              fetchPriority="high" 
+            <img
+              src={profileImage}
+              alt="Hariharan M - .NET Full Stack & React Developer"
+              className="hero-image"
+              fetchPriority="high"
             />
           </div>
         </div>
       </div>
+
+      {/* Executive Impact Metrics Strip */}
+      <div className="impact-stats-grid reveal-on-scroll">
+        {IMPACT_STATS.map((stat) => (
+          <div key={stat.label} className="impact-stat-card glass-panel">
+            <span className="impact-stat-value text-gradient">{stat.value}</span>
+            <span className="impact-stat-label">{stat.label}</span>
+            <span className="impact-stat-detail">{stat.detail}</span>
+          </div>
+        ))}
+      </div>
+
+      <a href="#capabilities" className="hero-scroll-cue" aria-label="Scroll to core capabilities">
+        <ArrowDown size={15} />
+        <span>Scroll to explore</span>
+      </a>
     </section>
   );
 }

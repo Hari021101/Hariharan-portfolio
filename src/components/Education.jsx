@@ -1,68 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { GraduationCap, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { GraduationCap, RefreshCw, Award } from 'lucide-react';
+import { EDUCATION_LIST } from '../data/portfolioData';
 
 export default function Education() {
   const [isLoading, setIsLoading] = useState(true);
+  const timerRef = useRef(null);
 
-  // Simulated data loading effect (e.g. fetching records from API/database)
   useEffect(() => {
-    const timer = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       setIsLoading(false);
-    }, 700);
+    }, 550);
 
-    return () => clearTimeout(timer);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, []);
 
   const handleReload = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setIsLoading(true);
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       setIsLoading(false);
-    }, 700);
+    }, 650);
   };
-
-  const educationList = [
-    {
-      degree: 'Bachelor of Engineering (B.E.)',
-      institution: 'Kings College of Engineering, Pudukkottai, TN, India',
-      duration: '2019 – 2023',
-      score: 'CGPA: 8.01 / 10',
-    },
-    {
-      degree: 'Higher Secondary Certificate (HSC)',
-      institution: 'St. Joseph’s Matric Hr. Sec School, Thanjavur, TN, India',
-      duration: '2018 – 2019',
-      score: 'Score: 63.8%',
-    },
-    {
-      degree: 'Secondary School Leaving Certificate (SSLC)',
-      institution: 'Kalyana Sundaram Hr. Sec School, Thanjavur, TN, India',
-      duration: '2016 – 2017',
-      score: 'Score: 76.4%',
-    },
-  ];
 
   return (
     <div className="education-section-wrapper reveal-on-scroll reveal-slide-left">
       <div className="education-header-flex">
-        <h2 className="section-title section-title-sub">
+        <h3 className="sub-panel-heading">
           Education <span className="text-gradient">Background</span>
-        </h2>
+        </h3>
         <button
           type="button"
           className={`btn-data-reload ${isLoading ? 'is-loading' : ''}`}
           onClick={handleReload}
-          title="Simulate data reload"
+          title="Replay skeleton loading effect"
           aria-label="Reload education data"
         >
           <RefreshCw size={13} className={isLoading ? 'spin-icon' : ''} />
-          <span>{isLoading ? 'Loading...' : 'Reload Data'}</span>
+          <span>{isLoading ? 'Loading...' : 'Reload'}</span>
         </button>
       </div>
 
       <div className="glass-panel education-panel" aria-busy={isLoading}>
         {isLoading ? (
-          // Shimmer Skeleton Loader Effect while data loads
-          Array.from({ length: 3 }).map((_, index) => (
+          Array.from({ length: EDUCATION_LIST.length }).map((_, index) => (
             <div key={`edu-skeleton-${index}`} className="education-item education-skeleton-item">
               <div className="skeleton-icon-box skeleton-shimmer"></div>
               <div className="education-details">
@@ -76,28 +58,38 @@ export default function Education() {
             </div>
           ))
         ) : (
-          // Actual Data with Staggered Entrance Animation
-          educationList.map((item, index) => (
-            <div 
-              key={index} 
+          EDUCATION_LIST.map((item, index) => (
+            <div
+              key={item.degree}
               className="education-item education-item-loaded"
-              style={{ animationDelay: `${index * 120}ms` }}
+              style={{ animationDelay: `${index * 100}ms` }}
             >
-              <div className="education-icon-wrap">
+              <div className="education-icon-wrap" aria-hidden="true">
                 <GraduationCap size={20} className="education-icon" />
               </div>
               <div className="education-details">
-                <h3 className="education-degree">{item.degree}</h3>
+                <span className="education-level-chip">{item.badge}</span>
+                <h4 className="education-degree">{item.degree}</h4>
                 <div className="education-institution">{item.institution}</div>
                 <div className="education-meta">
                   <span className="education-duration">{item.duration}</span>
-                  <span className="education-divider">•</span>
+                  <span className="education-divider" aria-hidden="true">
+                    •
+                  </span>
                   <span className="education-score">{item.score}</span>
                 </div>
               </div>
             </div>
           ))
         )}
+
+        <div className="education-cert-strip">
+          <Award size={18} className="certificate-icon" />
+          <div>
+            <strong>Certified Full-Stack Training:</strong>{' '}
+            <span>.NET Full Stack Development with React — RVS Consulting, Thanjavur</span>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,44 +1,70 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Phone, Code, Briefcase, ExternalLink, Copy, Check } from 'lucide-react';
+import {
+  Mail,
+  MapPin,
+  Phone,
+  ExternalLink,
+  Copy,
+  Check,
+  Download,
+} from 'lucide-react';
+import { PROFILE } from '../data/portfolioData';
+import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 
 export default function Contact() {
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const handleCopy = (e, text, key) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigator.clipboard.writeText(text);
+  const triggerCopied = (key) => {
     setCopiedKey(key);
     setTimeout(() => {
-      setCopiedKey(null);
+      setCopiedKey((prev) => (prev === key ? null : prev));
     }, 2000);
+  };
+
+  const handleCopy = async (e, text, key) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+      triggerCopied(key);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      triggerCopied(key);
+    }
   };
 
   const contactLinks = [
     {
       key: 'email',
       label: 'Business Email',
-      value: 'Hari.be2023@gmail.com',
-      href: 'mailto:Hari.be2023@gmail.com',
+      value: PROFILE.email,
+      href: `mailto:${PROFILE.email}`,
       icon: Mail,
       isExternal: false,
       canCopy: true,
-      copyValue: 'Hari.be2023@gmail.com',
+      copyValue: PROFILE.email,
     },
     {
       key: 'phone',
       label: 'Contact Phone',
-      value: '+91 6383594264',
-      href: 'tel:+916383594264',
+      value: PROFILE.phoneDisplay,
+      href: `tel:${PROFILE.phoneRaw}`,
       icon: Phone,
       isExternal: false,
       canCopy: true,
-      copyValue: '+916383594264',
+      copyValue: PROFILE.phoneRaw,
     },
     {
       key: 'location',
       label: 'Location',
-      value: 'India',
+      value: PROFILE.location,
       href: null,
       icon: MapPin,
       isExternal: false,
@@ -46,35 +72,47 @@ export default function Contact() {
     {
       key: 'github',
       label: 'GitHub',
-      value: 'Hari021101 (Hariharan M)',
-      href: 'https://github.com/Hari021101',
-      icon: Code,
+      value: PROFILE.githubHandle,
+      href: PROFILE.githubUrl,
+      icon: GitHubIcon,
       isExternal: true,
     },
     {
       key: 'linkedin',
       label: 'LinkedIn',
-      value: 'Hariharan M',
-      href: 'https://www.linkedin.com/in/hariharan0211/',
-      icon: Briefcase,
+      value: PROFILE.linkedinHandle,
+      href: PROFILE.linkedinUrl,
+      icon: LinkedInIcon,
       isExternal: true,
     },
   ];
 
   return (
     <div className="contact-section-wrapper reveal-on-scroll reveal-slide-right">
-      <h2 className="section-title section-title-sub">
-        Let's <span className="text-gradient">Connect</span>
-      </h2>
+      <div className="education-header-flex">
+        <h3 className="sub-panel-heading">
+          Direct <span className="text-gradient">Channels</span>
+        </h3>
+        <a
+          href={PROFILE.resumeUrl}
+          download={PROFILE.resumeFileName}
+          className="btn-data-reload"
+          title="Download Resume PDF"
+        >
+          <Download size={13} />
+          <span>Resume PDF</span>
+        </a>
+      </div>
+
       <div className="glass-panel contact-info">
-        {contactLinks.map((item, idx) => {
+        {contactLinks.map((item) => {
           const Icon = item.icon;
           const isCopied = copiedKey === item.key;
 
           const content = (
             <>
-              <div className="contact-icon">
-                <Icon size={22} />
+              <div className="contact-icon" aria-hidden="true">
+                <Icon size={20} />
               </div>
               <div className="contact-details">
                 <div className="contact-label">{item.label}</div>
@@ -98,11 +136,11 @@ export default function Contact() {
 
           if (item.href) {
             return (
-              <a 
-                key={idx}
+              <a
+                key={item.key}
                 href={item.href}
-                target={item.isExternal ? "_blank" : undefined}
-                rel={item.isExternal ? "noopener noreferrer" : undefined}
+                target={item.isExternal ? '_blank' : undefined}
+                rel={item.isExternal ? 'noopener noreferrer' : undefined}
                 className="contact-item"
               >
                 {content}
@@ -111,7 +149,7 @@ export default function Contact() {
           }
 
           return (
-            <div key={idx} className="contact-item contact-item-static">
+            <div key={item.key} className="contact-item contact-item-static">
               {content}
             </div>
           );

@@ -2,435 +2,439 @@ import React, { useEffect, useRef } from 'react';
 
 /**
  * ParticleBackground
- * High-performance multi-mode particle system with slow, balanced transitions:
- * 1. 'antigravity'   - Google Antigravity wave streamlines (cyan & electric blue dashes)
- * 2. 'constellation' - Neural Plexus network with dynamic connecting lines & cursor links
- * 3. 'dust'          - Fluid magnetic stardust drifting weightlessly
- * 4. 'matrix'        - Cyber binary code streams & developer syntax
- * 5. 'none'          - Plain blank background
- *
- * Tuned with:
- * - Slow, cinematic transitions (calm fade-in and long, gradual fade-out)
- * - Slow, balanced spread expansion (smoothly blooms outward from the cursor surface)
- * - Harmonious, balanced opacity curve (cosine falloff prevents harsh dropoffs or hotspots)
+ * Retina-sharp (devicePixelRatio-aware) ambient interactive backgrounds:
+ * 1. 'constellation' - (Default) Interactive Neural Constellation with glowing nodes & gradient mesh links
+ * 2. 'aurora'        - Flowing translucent silk aurora ribbons reacting softly to cursor position
+ * 3. 'antigravity'   - Upgraded Google Antigravity streamlines with visible ambient wave field & cursor glow
+ * 4. 'dust'          - Multi-depth parallax bokeh stardust with twinkling depth opacity
+ * 5. 'none'          - Plain static background
  */
-export default function ParticleBackground({ mode = 'antigravity', isDark = true }) {
+export default function ParticleBackground({ mode = 'constellation', isDark = true }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    if (mode === 'none') return;
+    if (mode === 'none') return undefined;
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
 
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return undefined;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let animationFrameId;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
 
-    // Color palettes
-    const bluePalette = isDark
-      ? ['#38bdf8', '#60a5fa', '#3b82f6', '#2563eb', '#6366f1', '#818cf8']
-      : ['#0284c7', '#2563eb', '#1d4ed8', '#4f46e5', '#7c3aed'];
+    const resizeCanvas = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
 
-    const cyanPalette = isDark
-      ? ['#06b6d4', '#22d3ee', '#38bdf8', '#67e8f9', '#a5f3fc']
-      : ['#0891b2', '#06b6d4', '#0284c7'];
+    resizeCanvas();
 
-    const greenPalette = isDark
-      ? ['#10b981', '#34d399', '#6ee7b7', '#059669', '#3b82f6']
-      : ['#059669', '#10b981', '#047857'];
+    const isMobile = width < 768;
 
-    const isMobile = window.innerWidth < 768;
+    const palette = isDark
+      ? {
+          cyan: '#22d3ee',
+          blue: '#3b82f6',
+          sky: '#60a5fa',
+          indigo: '#6366f1',
+          violet: '#a78bfa',
+          purple: '#c084fc',
+          lineRgb: '96, 165, 250',
+          accentLineRgb: '167, 139, 250',
+        }
+      : {
+          cyan: '#0284c7',
+          blue: '#2563eb',
+          sky: '#3b82f6',
+          indigo: '#4f46e5',
+          violet: '#7c3aed',
+          purple: '#9333ea',
+          lineRgb: '37, 99, 235',
+          accentLineRgb: '124, 58, 237',
+        };
 
-    // Build particles based on mode
+    const colors = [palette.cyan, palette.sky, palette.blue, palette.indigo, palette.violet];
+
+    // Smooth cursor tracking
+    const mouse = {
+      x: width * 0.5,
+      y: height * 0.38,
+      targetX: width * 0.5,
+      targetY: height * 0.38,
+      active: false,
+      energy: 0,
+      targetEnergy: 0,
+    };
+
+    let idleTimer = null;
+
+    const onPointerMove = (x, y) => {
+      mouse.targetX = x;
+      mouse.targetY = y;
+      mouse.active = true;
+      mouse.targetEnergy = 1;
+
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        mouse.targetEnergy = 0;
+      }, 3200);
+    };
+
+    const handleMouseMove = (e) => onPointerMove(e.clientX, e.clientY);
+    const handleTouchMove = (e) => {
+      if (e.touches && e.touches[0]) {
+        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+    const handleMouseLeave = () => {
+      mouse.active = false;
+      mouse.targetEnergy = 0;
+      if (idleTimer) clearTimeout(idleTimer);
+    };
+
+    // Initialize particles per mode
     let particles = [];
 
-    if (mode === 'antigravity') {
-      const cols = isMobile ? 18 : 30;
-      const rows = isMobile ? 24 : 34;
-      const baseFlowAngle = -Math.PI / 4.8;
+    const initParticles = () => {
+      particles = [];
 
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rows; r++) {
-          const normX = (c + 0.5) / cols;
-          const normY = (r + 0.5) / rows;
-          const baseX = normX * width + (Math.random() - 0.5) * (width / cols * 0.75);
-          const baseY = normY * height + (Math.random() - 0.5) * (height / rows * 0.75);
-
+      if (mode === 'constellation') {
+        const count = Math.min(isMobile ? 42 : 92, Math.floor((width * height) / 14500));
+        for (let i = 0; i < count; i++) {
+          const depth = 0.45 + Math.random() * 0.75;
           particles.push({
-            baseX,
-            baseY,
-            x: baseX,
-            y: baseY,
-            vx: 0,
-            vy: 0,
-            orientation: baseFlowAngle + (Math.random() - 0.5) * 0.18,
-            phase: Math.random() * Math.PI * 2,
-            waveFreq: 0.35 + Math.random() * 0.25, // Slow, peaceful wave oscillation
-            waveAmp: 2.5 + Math.random() * 3,
-            length: 5 + Math.random() * 6,
-            thickness: 1.8 + Math.random() * 1.2,
-            alphaMod: 0.8 + Math.random() * 0.2,
-            color: bluePalette[Math.floor(Math.random() * bluePalette.length)],
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.32 * depth,
+            vy: (Math.random() - 0.5) * 0.32 * depth,
+            radius: 1.5 + depth * 1.45,
+            depth,
+            pulsePhase: Math.random() * Math.PI * 2,
+            color: colors[i % colors.length],
+          });
+        }
+      } else if (mode === 'aurora') {
+        // 4 flowing translucent silk ribbons
+        const ribbonConfigs = [
+          { yFrac: 0.24, amp: 58, freq: 0.0022, speed: 0.38, width: 110, color: isDark ? 'rgba(59, 130, 246, 0.13)' : 'rgba(37, 99, 235, 0.09)', phase: 0 },
+          { yFrac: 0.42, amp: 74, freq: 0.0018, speed: -0.28, width: 140, color: isDark ? 'rgba(139, 92, 246, 0.12)' : 'rgba(124, 58, 237, 0.08)', phase: 1.7 },
+          { yFrac: 0.62, amp: 62, freq: 0.0025, speed: 0.32, width: 120, color: isDark ? 'rgba(34, 211, 238, 0.09)' : 'rgba(2, 132, 199, 0.07)', phase: 3.1 },
+          { yFrac: 0.78, amp: 48, freq: 0.002, speed: -0.24, width: 96, color: isDark ? 'rgba(99, 102, 241, 0.1)' : 'rgba(79, 70, 229, 0.07)', phase: 4.6 },
+        ];
+        particles = ribbonConfigs;
+      } else if (mode === 'antigravity') {
+        const cols = isMobile ? 14 : 26;
+        const rows = isMobile ? 18 : 20;
+        const baseAngle = -Math.PI / 5.2;
+
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < rows; r++) {
+            const normX = (c + 0.5) / cols;
+            const normY = (r + 0.5) / rows;
+            const baseX = normX * width + (Math.random() - 0.5) * (width / cols * 0.65);
+            const baseY = normY * height + (Math.random() - 0.5) * (height / rows * 0.65);
+            const colorIdx = Math.min(
+              colors.length - 1,
+              Math.floor((normX * 0.75 + normY * 0.25) * colors.length)
+            );
+
+            particles.push({
+              baseX,
+              baseY,
+              x: baseX,
+              y: baseY,
+              vx: 0,
+              vy: 0,
+              angle: baseAngle + (Math.random() - 0.5) * 0.16,
+              phase: Math.random() * Math.PI * 2,
+              freq: 0.55 + Math.random() * 0.4,
+              amp: 3 + Math.random() * 4,
+              length: 6 + Math.random() * 8,
+              thickness: 1.7 + Math.random() * 1.1,
+              color: colors[colorIdx],
+            });
+          }
+        }
+      } else if (mode === 'dust') {
+        const count = isMobile ? 55 : 115;
+        for (let i = 0; i < count; i++) {
+          const depth = 0.25 + Math.random() * 0.85;
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.18 * depth,
+            vy: (-0.08 - Math.random() * 0.22) * depth,
+            radius: 1.2 + Math.pow(depth, 2) * 5.2,
+            depth,
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 0.6 + Math.random() * 1.1,
+            color: colors[i % colors.length],
           });
         }
       }
-    } else if (mode === 'constellation') {
-      const count = isMobile ? 65 : 120;
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.3,
-          vy: (Math.random() - 0.5) * 0.3,
-          radius: 1.8 + Math.random() * 2,
-          color: bluePalette[Math.floor(Math.random() * bluePalette.length)],
-        });
-      }
-    } else if (mode === 'dust') {
-      const count = isMobile ? 120 : 240;
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          baseX: Math.random() * width,
-          baseY: Math.random() * height,
-          vx: 0,
-          vy: 0,
-          radius: 1.2 + Math.random() * 2.2,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.2 + Math.random() * 0.35,
-          color: cyanPalette[Math.floor(Math.random() * cyanPalette.length)],
-        });
-      }
-    } else if (mode === 'matrix') {
-      const glyphs = ['0', '1', '{', '}', '<', '>', '/', ';', '=', '+'];
-      const count = isMobile ? 70 : 130;
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          speedY: 0.3 + Math.random() * 0.5,
-          char: glyphs[Math.floor(Math.random() * glyphs.length)],
-          size: 11 + Math.floor(Math.random() * 6),
-          color: greenPalette[Math.floor(Math.random() * greenPalette.length)],
-        });
-      }
-    }
-
-    // Dynamic Activity Controller (Initial Stage is 100% Plain)
-    let currentActivity = 0;
-    let targetActivity = 0;
-    let spreadRadius = 0;
-    let targetSpreadRadius = 0;
-    let hasMoved = false;
-    let idleTimer = null;
-
-    // Generous, balanced spreading radius across the pointing surface
-    const maxSpread = isMobile ? 290 : 420;
-
-    const mouse = {
-      x: width * 0.5,
-      y: height * 0.5,
-      targetX: width * 0.5,
-      targetY: height * 0.5,
-      prevX: width * 0.5,
-      prevY: height * 0.5,
-      vx: 0,
-      vy: 0,
-      speed: 0,
     };
 
-    const wakeUp = (clientX, clientY) => {
-      hasMoved = true;
-      mouse.targetX = clientX;
-      mouse.targetY = clientY;
-      targetActivity = 1;
-      targetSpreadRadius = maxSpread;
+    initParticles();
 
-      // Lingers comfortably for 5 seconds before beginning slow, gentle fade
-      if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => {
-        targetActivity = 0;
-        targetSpreadRadius = 0;
-      }, 5000);
-    };
+    const handleResize = () => {
+      const prevW = width || 1;
+      const prevH = height || 1;
+      resizeCanvas();
 
-    const handleMouseMove = (e) => wakeUp(e.clientX, e.clientY);
-    const handleTouchMove = (e) => {
-      if (e.touches && e.touches[0]) wakeUp(e.touches[0].clientX, e.touches[0].clientY);
-    };
-    const handleMouseLeave = () => {
-      if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => {
-        targetActivity = 0;
-        targetSpreadRadius = 0;
-      }, 1500);
+      if (mode === 'antigravity') {
+        const sx = width / prevW;
+        const sy = height / prevH;
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].baseX *= sx;
+          particles[i].baseY *= sy;
+          particles[i].x *= sx;
+          particles[i].y *= sy;
+        }
+      } else if (mode !== 'aurora') {
+        initParticles();
+      }
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     document.addEventListener('mouseleave', handleMouseLeave);
-
-    const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    };
     window.addEventListener('resize', handleResize, { passive: true });
 
     let lastTime = performance.now();
-    let globalTime = 0;
+    let elapsed = 0;
 
-    // Main Render Loop
-    const render = (currentTime) => {
-      const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
-      lastTime = currentTime;
-      globalTime += dt;
-
-      // SLOW, CALM TRANSITION SPEED:
-      // Fade in over ~2.5s and gentle, slow fade out over ~4.5s
-      const lerpSpeed = targetActivity > currentActivity ? 0.45 : 0.22;
-      currentActivity += (targetActivity - currentActivity) * (lerpSpeed * dt);
-
-      // SLOW, BALANCED SPREAD EXPANSION:
-      // Blooms outward slowly across the surface (~2.8s) and gently contracts (~4.5s)
-      const spreadSpeed = targetSpreadRadius > spreadRadius ? 0.35 : 0.2;
-      spreadRadius += (targetSpreadRadius - spreadRadius) * (spreadSpeed * dt);
-
-      // Plain background when idle
-      if (!hasMoved || (currentActivity < 0.002 && spreadRadius < 10)) {
-        ctx.clearRect(0, 0, width, height);
-        animationFrameId = requestAnimationFrame(render);
-        return;
+    const drawFrame = (now) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.06);
+      lastTime = now;
+      if (!reducedMotion) {
+        elapsed += dt;
       }
 
-      // Smooth, gentle mouse tracking easing
-      mouse.prevX = mouse.x;
-      mouse.prevY = mouse.y;
-      mouse.x += (mouse.targetX - mouse.x) * (4.5 * dt);
-      mouse.y += (mouse.targetY - mouse.y) * (4.5 * dt);
-      mouse.vx = mouse.x - mouse.prevX;
-      mouse.vy = mouse.y - mouse.prevY;
-      mouse.speed = Math.hypot(mouse.vx, mouse.vy);
+      // Smooth cursor & energy easing
+      mouse.x += (mouse.targetX - mouse.x) * Math.min(1, 5.5 * dt);
+      mouse.y += (mouse.targetY - mouse.y) * Math.min(1, 5.5 * dt);
+      const energyRate = mouse.targetEnergy > mouse.energy ? 1.8 : 0.7;
+      mouse.energy += (mouse.targetEnergy - mouse.energy) * Math.min(1, energyRate * dt);
 
       ctx.clearRect(0, 0, width, height);
 
-      // Render based on selected particle mode
-      if (mode === 'antigravity') {
-        // --- 1. GOOGLE ANTIGRAVITY WAVE STREAMLINES ---
+      if (mode === 'constellation') {
+        const linkDist = isMobile ? 105 : 148;
+        const mouseLinkDist = isMobile ? 145 : 210;
+        const nodeAlphaBase = isDark ? 0.58 : 0.52;
+
+        // Update positions
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!reducedMotion) {
+            p.x += p.vx * (dt * 60);
+            p.y += p.vy * (dt * 60);
+
+            if (p.x < -20) p.x = width + 20;
+            if (p.x > width + 20) p.x = -20;
+            if (p.y < -20) p.y = height + 20;
+            if (p.y > height + 20) p.y = -20;
+          }
+        }
+
+        // Draw connecting mesh filaments
+        for (let i = 0; i < particles.length; i++) {
+          const a = particles[i];
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const b = particles[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < linkDist) {
+              const strength = 1 - dist / linkDist;
+              const midX = (a.x + b.x) * 0.5;
+              const midY = (a.y + b.y) * 0.5;
+              const cursorBoost =
+                mouse.energy > 0.02
+                  ? Math.max(0, 1 - Math.hypot(midX - mouse.x, midY - mouse.y) / 260) * mouse.energy
+                  : 0;
+
+              const alpha = strength * ((isDark ? 0.16 : 0.13) + cursorBoost * 0.28);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(${cursorBoost > 0.25 ? palette.accentLineRgb : palette.lineRgb}, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 0.8 + cursorBoost * 0.7;
+              ctx.stroke();
+            }
+          }
+
+          // Connect directly to cursor with luminous lines
+          if (mouse.energy > 0.02) {
+            const md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+            if (md < mouseLinkDist) {
+              const mStrength = (1 - md / mouseLinkDist) * mouse.energy;
+              const grad = ctx.createLinearGradient(a.x, a.y, mouse.x, mouse.y);
+              grad.addColorStop(0, `rgba(${palette.lineRgb}, ${(mStrength * 0.48).toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${palette.accentLineRgb}, ${(mStrength * 0.12).toFixed(3)})`);
+
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 1.15;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw crisp glowing nodes on top
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const pulse = 0.78 + 0.22 * Math.sin(elapsed * 1.4 + p.pulsePhase);
+          const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          const boost = mouse.energy > 0.02 ? Math.max(0, 1 - md / 220) * mouse.energy : 0;
+          const r = p.radius * (1 + boost * 0.75);
+
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (nodeAlphaBase * pulse + boost * 0.42));
+          ctx.fillStyle = p.color;
+          if (isDark && (boost > 0.1 || p.depth > 0.85)) {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8 + boost * 10;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (mode === 'aurora') {
+        const cursorShiftX = (mouse.x / width - 0.5) * 40 * (0.4 + 0.6 * mouse.energy);
+        const cursorShiftY = (mouse.y / height - 0.5) * 45 * (0.4 + 0.6 * mouse.energy);
+
+        ctx.save();
+        ctx.filter = 'blur(42px)';
+        for (let i = 0; i < particles.length; i++) {
+          const r = particles[i];
+          const baseY = height * r.yFrac + cursorShiftY * (i % 2 === 0 ? 1 : -0.7);
+          ctx.beginPath();
+          ctx.lineWidth = r.width;
+          ctx.strokeStyle = r.color;
+          ctx.lineCap = 'round';
+
+          const step = Math.max(40, width / 18);
+          for (let x = -step; x <= width + step; x += step) {
+            const wave =
+              Math.sin(x * r.freq + elapsed * r.speed + r.phase + cursorShiftX * 0.015) * r.amp +
+              Math.cos(x * r.freq * 0.55 - elapsed * r.speed * 0.7) * (r.amp * 0.45);
+            const y = baseY + wave;
+            if (x === -step) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (mode === 'antigravity') {
+        const influenceRadius = isMobile ? 210 : 310;
+
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           const dx = p.baseX - mouse.x;
           const dy = p.baseY - mouse.y;
           const dist = Math.hypot(dx, dy);
 
-          if (dist > spreadRadius) continue;
+          // Traveling wave across the field (always subtly alive!)
+          const wavePhase = elapsed * p.freq - dist * 0.0045 + p.phase;
+          const wave = Math.sin(wavePhase) * p.amp;
 
-          // Gentle, slow traveling ripple wave along streamline
-          const ripplePhase = globalTime * p.waveFreq - (dist * 0.0035) + p.phase;
-          const waveOffset = Math.sin(ripplePhase) * p.waveAmp;
-
-          // Balanced gentle push around cursor
-          const pushRadius = isMobile ? 140 : 190;
+          // Gentle smooth repulsion near cursor
           let pushX = 0;
           let pushY = 0;
-          if (dist < pushRadius && dist > 0) {
-            const pushForce = Math.pow((pushRadius - dist) / pushRadius, 2) * (8 + Math.min(mouse.speed * 0.4, 12));
-            pushX = (dx / dist) * pushForce;
-            pushY = (dy / dist) * pushForce;
+          let focus = 0;
+          if (dist < influenceRadius && dist > 0) {
+            focus = Math.cos((dist / influenceRadius) * (Math.PI / 2)) * mouse.energy;
+            const force = focus * 18;
+            pushX = (dx / dist) * force;
+            pushY = (dy / dist) * force;
           }
 
-          const targetX = p.baseX + Math.cos(p.orientation) * waveOffset + pushX;
-          const targetY = p.baseY + Math.sin(p.orientation) * waveOffset + pushY;
+          const targetX = p.baseX + Math.cos(p.angle) * wave + pushX;
+          const targetY = p.baseY + Math.sin(p.angle) * wave + pushY;
 
-          // Slower, smooth floating physics
-          p.vx = (p.vx + (targetX - p.x) * 0.07) * 0.88;
-          p.vy = (p.vy + (targetY - p.y) * 0.07) * 0.88;
+          p.vx = (p.vx + (targetX - p.x) * 0.1) * 0.84;
+          p.vy = (p.vy + (targetY - p.y) * 0.1) * 0.84;
           p.x += p.vx;
           p.y += p.vy;
 
-          const deflection = Math.max(-0.15, Math.min(0.15, (p.vx - p.vy) * 0.02));
-          const effectiveAngle = p.orientation + deflection;
+          const angle = p.angle + Math.max(-0.22, Math.min(0.22, (p.vx - p.vy) * 0.025));
+          const half = (p.length * (1 + focus * 0.55)) * 0.5;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
 
-          const halfLen = p.length / 2;
-          const cosA = Math.cos(effectiveAngle);
-          const sinA = Math.sin(effectiveAngle);
+          // Always visible at sleek ambient alpha, brighter near cursor wave
+          const alpha = (isDark ? 0.18 : 0.16) + 0.12 * (0.5 + 0.5 * Math.sin(wavePhase)) + focus * 0.58;
 
-          // Perfectly balanced spread falloff: smooth cosine curve across the entire spread
-          const normDist = dist / spreadRadius;
-          const spreadBalance = Math.cos(normDist * (Math.PI / 2)); // 1 at center, gently curves to 0 at perimeter
-          const waveLuminosity = 0.6 + 0.4 * Math.sin(ripplePhase);
-
-          // Balanced effective alpha across the spread zone
-          const effectiveAlpha = Math.min(
-            1,
-            currentActivity * p.alphaMod * (0.35 + 0.65 * spreadBalance) * waveLuminosity
-          );
-
-          if (effectiveAlpha <= 0.005) continue;
-
-          ctx.save();
           ctx.beginPath();
-          ctx.moveTo(p.x - cosA * halfLen, p.y - sinA * halfLen);
-          ctx.lineTo(p.x + cosA * halfLen, p.y + sinA * halfLen);
+          ctx.moveTo(p.x - cos * half, p.y - sin * half);
+          ctx.lineTo(p.x + cos * half, p.y + sin * half);
           ctx.strokeStyle = p.color;
-          ctx.lineWidth = p.thickness;
+          ctx.lineWidth = p.thickness + focus * 0.8;
           ctx.lineCap = 'round';
-          ctx.globalAlpha = effectiveAlpha;
-
-          if (isDark) {
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 3 * currentActivity * spreadBalance;
-          }
-
+          ctx.globalAlpha = Math.min(0.95, alpha);
           ctx.stroke();
-          ctx.restore();
         }
-      } else if (mode === 'constellation') {
-        // --- 2. NEURAL NETWORK / PLEXUS CONSTELLATION ---
-        const connectionDist = isMobile ? 85 : 125;
-        const mouseConnectionDist = isMobile ? 130 : 190;
-
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-
-          if (p.x < 0 || p.x > width) p.vx *= -1;
-          if (p.y < 0 || p.y > height) p.vy *= -1;
-
-          const distToMouse = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-          if (distToMouse > spreadRadius) continue;
-
-          // Balanced spread curve
-          const normDist = distToMouse / spreadRadius;
-          const spreadBalance = Math.cos(normDist * (Math.PI / 2));
-          const alpha = currentActivity * (0.35 + 0.65 * spreadBalance);
-
-          // Draw node
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = alpha;
-          if (isDark) {
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 4;
-          }
-          ctx.fill();
-          ctx.restore();
-
-          // Connect to cursor
-          if (distToMouse < mouseConnectionDist) {
-            const lineAlpha = (1 - distToMouse / mouseConnectionDist) * alpha;
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = p.color;
-            ctx.lineWidth = 1.2;
-            ctx.globalAlpha = lineAlpha * 0.85;
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Connect to nearby nodes
-          for (let j = i + 1; j < particles.length; j++) {
-            const p2 = particles[j];
-            const d = Math.hypot(p.x - p2.x, p.y - p2.y);
-            if (d < connectionDist) {
-              const d2Mouse = Math.hypot(p2.x - mouse.x, p2.y - mouse.y);
-              if (d2Mouse > spreadRadius) continue;
-
-              const lineAlpha = (1 - d / connectionDist) * alpha * 0.45;
-              ctx.save();
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(p2.x, p2.y);
-              ctx.strokeStyle = p.color;
-              ctx.lineWidth = 0.8;
-              ctx.globalAlpha = lineAlpha;
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
-        }
+        ctx.globalAlpha = 1;
       } else if (mode === 'dust') {
-        // --- 3. FLUID MAGNETIC DUST ---
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
-          const distToMouse = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (!reducedMotion) {
+            const parallaxX = (mouse.x / width - 0.5) * 0.35 * p.depth;
+            p.x += p.vx * (dt * 60) - parallaxX * mouse.energy;
+            p.y += p.vy * (dt * 60);
 
-          if (distToMouse > spreadRadius) continue;
+            if (p.y < -20) {
+              p.y = height + 20;
+              p.x = Math.random() * width;
+            }
+            if (p.x < -20) p.x = width + 20;
+            if (p.x > width + 20) p.x = -20;
+          }
 
-          // Slow, gentle fluid swirl
-          const angle = Math.atan2(p.y - mouse.y, p.x - mouse.x) + Math.PI / 2;
-          const swirlForce = Math.max(0, 1 - distToMouse / spreadRadius) * 1.0;
-
-          p.vx += Math.cos(angle) * swirlForce * 0.03;
-          p.vy += Math.sin(angle) * swirlForce * 0.03;
-          p.vx *= 0.96;
-          p.vy *= 0.96;
-          p.x += p.vx + Math.sin(globalTime + p.phase) * 0.25;
-          p.y += p.vy + Math.cos(globalTime + p.phase) * 0.25;
-
-          const normDist = distToMouse / spreadRadius;
-          const spreadBalance = Math.cos(normDist * (Math.PI / 2));
-          const alpha = currentActivity * (0.35 + 0.65 * spreadBalance) * 0.85;
+          const twinkle = 0.55 + 0.45 * Math.sin(elapsed * p.twinkleSpeed + p.twinklePhase);
+          const alpha = (isDark ? 0.32 : 0.24) * p.depth * twinkle;
 
           ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          if (isDark) {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10 * p.depth;
+          }
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = alpha;
-          if (isDark) {
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 4;
-          }
           ctx.fill();
-          ctx.restore();
-        }
-      } else if (mode === 'matrix') {
-        // --- 4. CYBER BINARY & CODE STREAM ---
-        ctx.font = '12px monospace';
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.y += p.speedY;
-          if (p.y > height) p.y = -10;
-
-          const distToMouse = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-          if (distToMouse > spreadRadius) continue;
-
-          const normDist = distToMouse / spreadRadius;
-          const spreadBalance = Math.cos(normDist * (Math.PI / 2));
-          const alpha = currentActivity * (0.35 + 0.65 * spreadBalance) * 0.85;
-
-          ctx.save();
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = alpha;
-          if (isDark) {
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 4;
-          }
-          ctx.fillText(p.char, p.x, p.y);
           ctx.restore();
         }
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!reducedMotion) {
+        animationFrameId = requestAnimationFrame(drawFrame);
+      }
     };
 
-    animationFrameId = requestAnimationFrame(render);
+    animationFrameId = requestAnimationFrame(drawFrame);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       if (idleTimer) clearTimeout(idleTimer);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('touchmove', handleTouchMove);

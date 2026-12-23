@@ -1,28 +1,35 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, Network, Waves, Binary, EyeOff, ChevronUp, Check } from 'lucide-react';
+import { Sparkles, Network, Waves, Wind, EyeOff, ChevronUp, Check } from 'lucide-react';
 
 const PARTICLE_MODES = [
-  { id: 'antigravity', label: 'Google Antigravity', icon: Waves, desc: 'Flowing wave streamlines' },
-  { id: 'constellation', label: 'Neural Network', icon: Network, desc: 'Plexus constellation nodes' },
-  { id: 'dust', label: 'Fluid Stardust', icon: Sparkles, desc: 'Magnetic glowing dust' },
-  { id: 'matrix', label: 'Cyber Matrix', icon: Binary, desc: 'Binary code stream' },
-  { id: 'none', label: 'Plain (Off)', icon: EyeOff, desc: 'No background particles' },
+  { id: 'constellation', label: 'Neural Mesh', icon: Network, desc: 'Glowing nodes & cursor links' },
+  { id: 'aurora', label: 'Silk Aurora', icon: Wind, desc: 'Flowing ambient light ribbons' },
+  { id: 'antigravity', label: 'Flow Dashes', icon: Waves, desc: 'Interactive wave streamlines' },
+  { id: 'dust', label: 'Bokeh Dust', icon: Sparkles, desc: 'Floating multi-depth stardust' },
+  { id: 'none', label: 'Plain (Off)', icon: EyeOff, desc: 'Minimal static background' },
 ];
 
 export default function ParticleSwitcher({ currentMode, onSelectMode }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
-  // Close when clicking outside
+  // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const activeOption = PARTICLE_MODES.find((m) => m.id === currentMode) || PARTICLE_MODES[0];
@@ -30,12 +37,11 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
 
   return (
     <div className="particle-switcher-container" ref={containerRef}>
-      {/* Dropup Menu */}
       {isOpen && (
         <div className="particle-switcher-menu glass-panel" role="menu">
           <div className="particle-switcher-header">
             <span className="particle-switcher-title">Background FX</span>
-            <span className="particle-switcher-subtitle">Choose interactive particle style</span>
+            <span className="particle-switcher-subtitle">Choose interactive canvas style</span>
           </div>
           <div className="particle-switcher-list">
             {PARTICLE_MODES.map((option) => {
@@ -45,6 +51,8 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
                 <button
                   key={option.id}
                   type="button"
+                  role="menuitemradio"
+                  aria-checked={isSelected}
                   className={`particle-switcher-option ${isSelected ? 'active' : ''}`}
                   onClick={() => {
                     onSelectMode(option.id);
@@ -66,13 +74,13 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
         </div>
       )}
 
-      {/* Floating Trigger Button */}
       <button
         type="button"
         className={`particle-switcher-trigger ${isOpen ? 'active' : ''}`}
         onClick={() => setIsOpen(!isOpen)}
         title="Change interactive background style"
         aria-label="Change interactive background style"
+        aria-expanded={isOpen}
       >
         <span className="switcher-pulse-dot"></span>
         <ActiveIcon size={15} className="switcher-icon" />
@@ -82,4 +90,3 @@ export default function ParticleSwitcher({ currentMode, onSelectMode }) {
     </div>
   );
 }
-

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import Capabilities from './components/Capabilities';
 import Experience from './components/Experience';
 import Projects from './components/Projects';
 import Skills from './components/Skills';
@@ -14,63 +15,99 @@ import ParticleSwitcher from './components/ParticleSwitcher';
 import useScrollReveal from './hooks/useScrollReveal';
 
 function App() {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return localStorage.getItem('portfolio_theme') !== 'light';
+    } catch {
+      return true;
+    }
+  });
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [particleMode, setParticleMode] = useState(() => localStorage.getItem('particle_mode') || 'antigravity');
+  const [particleMode, setParticleMode] = useState(() => {
+    try {
+      return localStorage.getItem('particle_fx_mode') || 'constellation';
+    } catch {
+      return 'constellation';
+    }
+  });
 
-  // Sync particle preference
+  // Persist particle preference
   useEffect(() => {
-    localStorage.setItem('particle_mode', particleMode);
+    try {
+      localStorage.setItem('particle_fx_mode', particleMode);
+    } catch {
+      // ignore storage errors
+    }
   }, [particleMode]);
 
   // Initialize scroll reveal observer
   useScrollReveal();
 
-  // Smooth scroll
-  useEffect(() => {
-    document.documentElement.style.scrollBehavior = 'smooth';
-    return () => { document.documentElement.style.scrollBehavior = 'auto'; };
-  }, []);
-
-  // Theme effect
+  // Persist theme & update browser chrome theme-color
   useEffect(() => {
     if (isDark) {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', 'light');
     }
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isDark ? '#07090f' : '#f6f8fc');
+    }
+
+    try {
+      localStorage.setItem('portfolio_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
   }, [isDark]);
 
   return (
     <div className="app-container">
+      {/* Accessible Skip Link */}
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+
       {/* Interactive Cursor Spotlight Glow */}
       <CursorSpotlight />
 
       {/* Dynamic Animated Ambient Background Elements */}
       <div className="bg-mesh" aria-hidden="true">
-        {/* Dynamic Multi-Mode Particle Background */}
         <ParticleBackground mode={particleMode} isDark={isDark} />
+        <div className="bg-grid-pattern"></div>
         <div className="bg-orb bg-orb-1"></div>
         <div className="bg-orb bg-orb-2"></div>
         <div className="bg-orb bg-orb-3"></div>
       </div>
-      
-      <Navbar 
-        isDark={isDark} 
-        setIsDark={setIsDark} 
-        isMenuOpen={isMenuOpen} 
-        setIsMenuOpen={setIsMenuOpen} 
+
+      <Navbar
+        isDark={isDark}
+        setIsDark={setIsDark}
+        isMenuOpen={isMenuOpen}
+        setIsMenuOpen={setIsMenuOpen}
       />
 
-      <main>
+      <main id="main-content">
         <Hero />
+        <Capabilities />
         <Experience />
         <Projects />
         <Skills />
-        
+
         {/* Education & Contact Section */}
         <section id="contact" className="section">
-          <div className="grid-2">
+          <div className="section-header-block reveal-on-scroll">
+            <span className="section-eyebrow">Background & Inquiries</span>
+            <h2 className="section-title">
+              Education & <span className="text-gradient">Let&apos;s Connect</span>
+            </h2>
+            <p className="section-subtitle">
+              Academic foundation, certifications, and direct channels for full-stack roles, collaborations, or technical discussions.
+            </p>
+          </div>
+          <div className="contact-edu-grid">
             <Education />
             <Contact />
           </div>

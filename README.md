@@ -1,16 +1,38 @@
-# React + Vite
+# Hariharan M — Portfolio Website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A modern, responsive personal portfolio built with **React 19** and **Vite 8**, showcasing full-stack **.NET / ASP.NET Core**, **React.js**, **SQL Server / PostgreSQL**, and **Microsoft Azure** engineering experience.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Dark / Light Theme** with instant initialization (no theme flash) and `localStorage` persistence
+- **Interactive Multi-Mode Particle Background** (`Google Antigravity`, `Neural Network`, `Fluid Stardust`, `Cyber Matrix`, or `Plain`) with slow, balanced spreading physics
+- **Centralized Portfolio Data** (`src/data/portfolioData.js`) with automatic career tenure and experience calculation
+- **Core Capabilities Bento Grid** highlighting backend, frontend, cloud/data, and DevOps strengths
+- **Rich Project Showcase** with CSS-crafted architecture previews, flow diagrams, dynamic category filtering, and expandable details
+- **Searchable & Filterable Skills Matrix** distinguishing core expertise from working knowledge & tooling
+- **Education & Credentials** with interactive reload skeleton shimmer animation
+- **Direct Contact Hub & Message Composer** with one-click copy buttons, pre-filled email launcher, and direct PDF resume download
+- **Accessible & Responsive** with keyboard navigation, `Escape` handling, skip-to-content link, `prefers-reduced-motion` support, and OpenGraph / JSON-LD metadata
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run dev            # Start local development server
+npm run build          # Create production build in dist/
+npm run preview        # Preview the production build locally
+npm run lint           # Run Oxlint checks
+npm run update-resume  # Regenerate public/Hariharan_M_Resume.pdf from DOCX (Windows + Word)
+```
 
-## Expanding the Oxlint configuration
+## Project Structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```text
+src/
+├── assets/              # Profile photo and static assets
+├── components/          # Modular UI sections and interactive widgets
+├── data/                # Centralized portfolio data and date helpers
+├── hooks/               # IntersectionObserver scroll-reveal hook
+├── App.jsx              # Application layout and state orchestration
+├── index.css            # Design system, themes, animations, and responsive styles
+└── main.jsx             # React entry point
+```
