@@ -18,7 +18,9 @@ import { GitHubIcon, LinkedInIcon } from './BrandIcons';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
-const REQUEST_TIMEOUT_MS = 12000;
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
+const WEB3FORMS_ACCESS_KEY = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '').trim();
+const REQUEST_TIMEOUT_MS = WEB3FORMS_ACCESS_KEY ? 10000 : 25000;
 
 export default function Contact() {
   const [copiedKey, setCopiedKey] = useState(null);
@@ -133,25 +135,46 @@ export default function Contact() {
     }, 2500);
 
     try {
-      // application/x-www-form-urlencoded skips the extra CORS OPTIONS preflight round-trip
-      const payload = new URLSearchParams({
-        name,
-        email,
-        _replyto: email,
-        _subject: subject,
-        _template: 'basic',
-        _captcha: 'false',
-        message,
-      });
+      let response;
 
-      const response = await fetch(FORMSUBMIT_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-        },
-        body: payload,
-        signal: controller.signal,
-      });
+      if (WEB3FORMS_ACCESS_KEY) {
+        response = await fetch(WEB3FORMS_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            from_name: name,
+            name,
+            email,
+            replyto: email,
+            subject,
+            message,
+            botcheck: '',
+          }),
+          signal: controller.signal,
+        });
+      } else {
+        response = await fetch(FORMSUBMIT_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            _replyto: email,
+            _subject: subject,
+            _template: 'table',
+            _captcha: 'false',
+            message,
+          }),
+          signal: controller.signal,
+        });
+      }
 
       const data = await response.json().catch(() => ({}));
       const isSuccess =
