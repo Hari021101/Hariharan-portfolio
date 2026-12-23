@@ -28,7 +28,7 @@ export default function Capabilities() {
           return (
             <article
               key={item.id}
-              className={`capability-card glass-panel reveal-on-scroll reveal-slide-up delay-${(idx + 1) * 100}`}
+              className={`capability-card glass-panel tilt-card reveal-on-scroll reveal-slide-up delay-${(idx + 1) * 100}`}
             >
               <div className="capability-icon-wrap" aria-hidden="true">
                 <Icon size={22} />

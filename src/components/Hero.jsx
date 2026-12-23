@@ -10,7 +10,8 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { GitHubIcon, LinkedInIcon } from './BrandIcons';
-import profileImage from '../assets/HariHaran Profile Pic.webp';
+import AnimatedCounter from './AnimatedCounter';
+import HeroAvatarStage from './HeroAvatarStage';
 import { PROFILE, IMPACT_STATS } from '../data/portfolioData';
 
 export default function Hero() {
@@ -53,7 +54,7 @@ export default function Hero() {
   return (
     <section id="about" className="section hero">
       <div className="hero-inner">
-        <div className="hero-content reveal-on-scroll is-revealed">
+        <div className="hero-content reveal-on-scroll is-revealed" data-reveal-static>
           <div className="hero-eyebrow-row">
             <div className="hero-status-pill">
               <span className="status-dot"></span>
@@ -91,14 +92,14 @@ export default function Hero() {
           <p className="hero-desc">{PROFILE.bio}</p>
 
           <div className="hero-actions">
-            <a href="#projects" className="btn btn-primary btn-glow">
+            <a href="#projects" className="btn btn-primary btn-glow btn-magnetic">
               <span>Explore Projects</span>
               <ChevronRight size={18} className="btn-icon-shift" />
             </a>
             <a
               href={PROFILE.resumeUrl}
               download={PROFILE.resumeFileName}
-              className="btn btn-secondary btn-resume"
+              className="btn btn-secondary btn-resume btn-magnetic"
             >
               <Download size={16} />
               <span>Download Resume</span>
@@ -142,27 +143,14 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero-image-container reveal-on-scroll reveal-scale is-revealed">
-          <div className="hero-image-glow-ring" aria-hidden="true"></div>
-          <div className="hero-orbital-ring" aria-hidden="true"></div>
-          <div className="hero-orbital-ring-inner" aria-hidden="true"></div>
-
-          <div className="hero-avatar-wrapper">
-            <img
-              src={profileImage}
-              alt="Hariharan M - .NET Full Stack & React Developer"
-              className="hero-image"
-              fetchPriority="high"
-            />
-          </div>
-        </div>
+        <HeroAvatarStage name={PROFILE.name} />
       </div>
 
       {/* Executive Impact Metrics Strip */}
-      <div className="impact-stats-grid reveal-on-scroll">
+      <div className="impact-stats-grid reveal-on-scroll is-revealed" data-reveal-static>
         {IMPACT_STATS.map((stat) => (
-          <div key={stat.label} className="impact-stat-card glass-panel">
-            <span className="impact-stat-value text-gradient">{stat.value}</span>
+          <div key={stat.label} className="impact-stat-card glass-panel tilt-card">
+            <AnimatedCounter value={stat.value} className="impact-stat-value text-gradient" />
             <span className="impact-stat-label">{stat.label}</span>
             <span className="impact-stat-detail">{stat.detail}</span>
           </div>

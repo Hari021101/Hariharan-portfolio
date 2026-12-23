@@ -106,15 +106,6 @@ export default function Skills() {
         </div>
       </div>
 
-      <div className="skills-legend reveal-on-scroll">
-        <span className="legend-item">
-          <span className="legend-dot core"></span> Core Expertise
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot standard"></span> Working Knowledge &amp; Tooling
-        </span>
-      </div>
-
       {filteredCategories.length === 0 ? (
         <div className="glass-panel skills-empty-state">
           <p>
@@ -132,7 +123,7 @@ export default function Skills() {
           </button>
         </div>
       ) : (
-        <div className="skills-matrix-grid">
+        <div className="skills-matrix-grid reveal-on-scroll">
           {filteredCategories.map((cat) => {
             const Icon = ICON_MAP[cat.icon] || Server;
             return (
@@ -150,11 +141,8 @@ export default function Skills() {
 
                 <div className="skill-tags">
                   {cat.skills.map((skill) => (
-                    <span
-                      key={skill.name}
-                      className={`skill-tag ${skill.core ? 'skill-tag-core' : ''}`}
-                    >
-                      {skill.core && <span className="skill-core-dot" aria-hidden="true"></span>}
+                    <span key={skill.name} className="skill-tag skill-tag-uniform">
+                      <span className="skill-core-dot" aria-hidden="true"></span>
                       <span>{skill.name}</span>
                     </span>
                   ))}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Award,
   ChevronDown,
@@ -14,6 +14,28 @@ export default function Experience() {
     cots: false,
     ufacts: false,
   });
+  const [timelineProgress, setTimelineProgress] = useState(0);
+  const timelineRef = useRef(null);
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const el = timelineRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const viewportMid = window.innerHeight * 0.65;
+      const raw = (viewportMid - rect.top) / rect.height;
+      setTimelineProgress(Math.max(0, Math.min(1, raw)));
+    };
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
 
   const toggleRole = (roleKey) => {
     setExpandedRoles((prev) => ({
@@ -34,7 +56,14 @@ export default function Experience() {
         </p>
       </div>
 
-      <div className="timeline">
+      <div className="timeline" ref={timelineRef}>
+        <div
+          className="timeline-progress-beam"
+          style={{ height: `${(timelineProgress * 100).toFixed(1)}%` }}
+          aria-hidden="true"
+        >
+          <span className="timeline-beam-tip"></span>
+        </div>
         {EXPERIENCES.map((exp) => (
           <article
             key={exp.id}

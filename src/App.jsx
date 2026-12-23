@@ -12,7 +12,10 @@ import CursorSpotlight from './components/CursorSpotlight';
 import BackToTop from './components/BackToTop';
 import ParticleBackground from './components/ParticleBackground';
 import ParticleSwitcher from './components/ParticleSwitcher';
+import TechMarquee from './components/TechMarquee';
+import ClickRipple from './components/ClickRipple';
 import useScrollReveal from './hooks/useScrollReveal';
+import useInteractiveMotion from './hooks/useInteractiveMotion';
 
 function App() {
   const [isDark, setIsDark] = useState(() => {
@@ -40,8 +43,9 @@ function App() {
     }
   }, [particleMode]);
 
-  // Initialize scroll reveal observer
+  // Initialize scroll reveal & interactive pointer motion
   useScrollReveal();
+  useInteractiveMotion();
 
   // Persist theme & update browser chrome theme-color
   useEffect(() => {
@@ -70,8 +74,9 @@ function App() {
         Skip to main content
       </a>
 
-      {/* Interactive Cursor Spotlight Glow */}
+      {/* Interactive Cursor Spotlight Glow & Click Ripples */}
       <CursorSpotlight />
+      <ClickRipple />
 
       {/* Dynamic Animated Ambient Background Elements */}
       <div className="bg-mesh" aria-hidden="true">
@@ -92,6 +97,7 @@ function App() {
       <main id="main-content">
         <Hero />
         <Capabilities />
+        <TechMarquee />
         <Experience />
         <Projects />
         <Skills />

@@ -9,6 +9,12 @@ import {
   Workflow,
   ShoppingBag,
   Activity,
+  Headphones,
+  Speaker,
+  Radio,
+  ShieldCheck,
+  Bot,
+  Database,
 } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 
@@ -23,7 +29,9 @@ function ProjectVisualHeader({ project }) {
           <span className="visual-dot amber"></span>
           <span className="visual-dot green"></span>
           <span className="visual-window-url">
-            {isBeatBox ? 'beatbox-commerce.vercel.app' : 'revenuemetrics.onrender.com/api'}
+            {isBeatBox
+              ? 'office-project-beat-box-front-end.vercel.app'
+              : 'revenuemetrics.onrender.com'}
           </span>
           <span className="visual-live-pill">
             <span className="visual-live-dot"></span>
@@ -34,24 +42,61 @@ function ProjectVisualHeader({ project }) {
         {isBeatBox ? (
           <div className="visual-preview-body preview-ecommerce">
             <div className="preview-col preview-main">
-              <div className="preview-brand-row">
-                <ShoppingBag size={14} />
-                <span>BeatBox Storefront</span>
+              <div className="preview-top-meta">
+                <div className="preview-brand-row">
+                  <ShoppingBag size={14} className="preview-brand-icon" />
+                  <span>BeatBox Storefront</span>
+                </div>
+                <span className="preview-signal-badge">
+                  <Radio size={11} className="preview-pulse-icon" />
+                  <span>Real-time Order Hub</span>
+                </span>
               </div>
-              <div className="preview-bars">
-                <span className="p-bar w-80"></span>
-                <span className="p-bar w-55 muted"></span>
-              </div>
-              <div className="preview-mini-cards">
-                <div className="p-card"></div>
-                <div className="p-card active"></div>
-                <div className="p-card"></div>
+
+              <div className="preview-product-grid">
+                <div className="preview-product-card">
+                  <div className="pp-icon-box">
+                    <Headphones size={16} />
+                  </div>
+                  <div className="pp-info">
+                    <span className="pp-name">Studio Audio</span>
+                    <span className="pp-meta">Catalog &amp; Cart</span>
+                  </div>
+                </div>
+                <div className="preview-product-card active">
+                  <div className="pp-icon-box accent">
+                    <Speaker size={16} />
+                  </div>
+                  <div className="pp-info">
+                    <span className="pp-name">Admin Console</span>
+                    <span className="pp-meta">Inventory Live</span>
+                  </div>
+                </div>
+                <div className="preview-product-card">
+                  <div className="pp-icon-box">
+                    <Bot size={16} />
+                  </div>
+                  <div className="pp-info">
+                    <span className="pp-name">AI Assistant</span>
+                    <span className="pp-meta">Smart Help</span>
+                  </div>
+                </div>
               </div>
             </div>
+
             <div className="preview-col preview-side">
-              <span className="preview-tag">JWT Auth</span>
-              <span className="preview-tag accent">SignalR Live</span>
-              <span className="preview-tag">AI Chatbot</span>
+              <span className="preview-tag">
+                <ShieldCheck size={12} />
+                <span>JWT Auth</span>
+              </span>
+              <span className="preview-tag accent">
+                <Radio size={12} />
+                <span>SignalR Live</span>
+              </span>
+              <span className="preview-tag">
+                <Bot size={12} />
+                <span>AI Chatbot</span>
+              </span>
             </div>
           </div>
         ) : (
@@ -65,14 +110,26 @@ function ProjectVisualHeader({ project }) {
               <span className="pipe-pulse"></span>
             </div>
             <div className="pipeline-engine">
-              <Activity size={14} />
-              <span>.NET 9 Sync Worker</span>
+              <Activity size={14} className="preview-pulse-icon" />
+              <div className="pipe-engine-meta">
+                <span>.NET 9 Sync Worker</span>
+                <span className="pipe-status-sub">Idempotent Upsert • 200 OK</span>
+              </div>
             </div>
             <div className="pipeline-connector">
               <span className="pipe-pulse delay"></span>
             </div>
             <div className="pipeline-db">
+              <Database size={14} />
               <span>PostgreSQL</span>
+            </div>
+            <div className="pipeline-sparkline" aria-hidden="true">
+              <span style={{ height: '38%' }}></span>
+              <span style={{ height: '62%' }}></span>
+              <span style={{ height: '48%' }}></span>
+              <span style={{ height: '84%' }}></span>
+              <span style={{ height: '72%' }}></span>
+              <span style={{ height: '100%' }}></span>
             </div>
           </div>
         )}
@@ -161,7 +218,7 @@ export default function Projects() {
         })}
       </div>
 
-      <div className="projects-container" aria-busy={isLoading}>
+      <div className="projects-container reveal-on-scroll" aria-busy={isLoading}>
         {isLoading
           ? Array.from({ length: skeletonCount }).map((_, idx) => (
               <div
